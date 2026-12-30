@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Wordrush</title>
+<meta name="description" content="Race your friends to the same hidden word, 60 seconds a round.">
+<meta property="og:title" content="Join my Wordrush party">
+<meta property="og:description" content="Same hidden word, 60 seconds, fastest wins. No sign-up.">
+<meta name="theme-color" content="#2438c9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232438c9'/%3E%3Crect x='4' y='4' width='11' height='11' rx='2' fill='%231fae6b'/%3E%3Crect x='17' y='4' width='11' height='11' rx='2' fill='%23fff'/%3E%3Crect x='4' y='17' width='11' height='11' rx='2' fill='%23ffc233'/%3E%3Crect x='17' y='17' width='11' height='11' rx='2' fill='%231fae6b'/%3E%3C/svg%3E">
+<link rel="preload" href="/font.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Gabarito;src:url(/font.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{
+  --blue:#2438c9; --deep:#1a2a9e; --ink:#131c66; --paper:#fff; --mist:#dfe4ff; --soft:#b9c3ff;
+  --hit:#12824c; --near:#ffc233; --nearink:#3a2700; --miss:#101a63; --line:#5a6cf0; --bad:#ff8a7a;
+}
+.cb{--hit:#c2410c; --near:#8fd3ff; --nearink:#06283d}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--blue);color:var(--paper);font:500 17px/1.4 Gabarito,"Trebuchet MS",sans-serif;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--near);outline-offset:2px}
+h1,h2{line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+#app{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+[hidden]{display:none!important}
+
+.btn{min-height:54px;padding:0 22px;border-radius:12px;font-weight:700;font-size:19px;background:var(--paper);color:var(--ink);width:100%}
+.btn:active,.key:active{transform:translateY(2px)}
+.btn.alt{background:var(--deep);color:var(--paper)}
+.link{min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:4px;color:var(--mist)}
+.field{width:100%;min-height:54px;border:0;border-radius:12px;padding:0 16px;font-size:19px;background:var(--paper);color:var(--ink)}
+.field::placeholder{color:#626a9f}
+.icon{min-width:44px;height:44px;border-radius:12px;display:grid;place-items:center;position:relative;flex:none}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dot::after{content:"";position:absolute;top:7px;right:7px;width:11px;height:11px;border-radius:50%;background:var(--near)}
+.scroll{flex:1;min-height:0;overflow:auto;width:100%}
+.col{width:100%;max-width:460px;margin:0 auto;padding:20px 18px 28px;display:flex;flex-direction:column;gap:22px}
+
+/* tiles */
+.t{display:grid;place-items:center;font-weight:800;border-radius:.16em;line-height:1;text-transform:uppercase;background:transparent;box-shadow:inset 0 0 0 2px var(--line);aspect-ratio:1;user-select:none}
+.t.typed{background:var(--paper);color:var(--ink);box-shadow:none}
+.t.s0{background:var(--miss);color:var(--soft);box-shadow:none}
+.t.s1{background:var(--near);color:var(--nearink);box-shadow:none}
+.t.s2{background:var(--hit);color:#fff;box-shadow:none}
+.logo{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;font-size:min(13vw,60px);max-width:360px}
+.av{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-weight:800;color:var(--ink);flex:none;text-transform:uppercase}
+
+/* lobby */
+.code{display:flex;gap:8px;font-size:44px}
+.code .t{width:68px}
+.people{display:flex;flex-direction:column;gap:4px;list-style:none;padding:0}
+.people li{display:flex;align-items:center;gap:12px;min-height:48px}
+.people .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.people .r{margin-left:auto;color:var(--mist);white-space:nowrap}
+.off{opacity:.5}
+.set{display:grid;gap:14px;border:0;padding:0}
+.set>div{display:grid;gap:6px}
+.set b{font-weight:600;color:var(--mist)}
+.seg{display:flex;background:var(--deep);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:44px;border-radius:9px;font-weight:700;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);opacity:1}
+
+/* game */
+.bar{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 16px;min-height:52px}
+.bar .rd{font-weight:600;color:var(--mist);margin-right:auto;white-space:nowrap}
+.bar .clock{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;min-width:1.7em;text-align:right;margin-right:6px}
+.fuse{height:8px;background:var(--deep);flex:none}
+.fuse i{display:block;height:100%;background:var(--paper);transform-origin:left}
+.hot .fuse i{background:var(--near)} .hot .clock{color:var(--near)}
+.play{flex:1;min-height:0;display:flex;flex-direction:column}
+.rivals{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 4px;flex:none;scrollbar-width:none;margin:0 auto;max-width:100%}
+.rv{position:relative;display:flex;gap:8px;align-items:center;background:var(--deep);border-radius:10px;padding:7px 10px 7px 7px;flex:none}
+.rv .mini{display:grid;gap:2px}
+.mini i{width:7px;height:7px;border-radius:1.5px;background:#3447d8}
+.mini i.s0{background:#7683e6}.mini i.s1{background:var(--near)}.mini i.s2{background:#3ddc8c}
+.cb .mini i.s2{background:#ff7a3d}
+.rv .n{font-weight:700;font-size:15px;max-width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+.rv .p{font-size:14px;color:var(--mist);line-height:1.2;font-variant-numeric:tabular-nums}
+.boardbox{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin:8px 14px;position:relative}
+.board{--g:6px;--s:min(calc((100cqw - var(--g)*(var(--n) - 1))/var(--n)),calc((100cqh - var(--g)*5)/6),66px);display:grid;gap:var(--g);grid-template-columns:repeat(var(--n),var(--s));font-size:calc(var(--s)*.58)}
+.row{display:contents}
+.t.pop{animation:pop .1s}
+.t.flip{animation:flip .42s both}
+.shake .t{animation:shake .34s}
+.t.win{animation:hop .45s both}
+@keyframes pop{50%{transform:scale(1.09)}}
+@keyframes flip{0%{transform:rotateX(0);background:var(--paper);color:var(--ink)}49%{transform:rotateX(90deg);background:var(--paper);color:var(--ink)}51%{transform:rotateX(90deg)}100%{transform:none}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes hop{40%{transform:translateY(-24%)}}
+.big{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--blue);gap:2px}
+.big strong{font-size:min(40vw,170px);line-height:.9;font-weight:900;font-variant-numeric:tabular-nums}
+.big span{font-size:22px;font-weight:600;color:var(--mist)}
+.kb{flex:none;padding:0 5px 8px;width:100%;max-width:560px;margin:0 auto;display:grid;gap:7px;touch-action:manipulation}
+.kb div{display:flex;gap:5px;justify-content:center}
+.key{flex:1;height:clamp(42px,7.4dvh,56px);border-radius:8px;background:var(--paper);color:var(--ink);font-weight:700;font-size:20px;text-transform:uppercase;padding:0;max-width:52px;user-select:none}
+.key.w{flex:1.55;max-width:80px;font-size:15px;text-transform:none}
+.key.s0{background:var(--miss);color:#8792e4}.key.s1{background:var(--near);color:var(--nearink)}.key.s2{background:var(--hit);color:#fff}
+.donebox{flex:none;padding:6px 18px 20px;text-align:center;display:grid;gap:12px;justify-items:center;width:100%;max-width:460px;margin:0 auto}
+.donebox h2{font-size:28px}
+.emo{display:flex;gap:4px;justify-content:center}
+.emo button{font-size:27px;width:48px;height:48px;border-radius:12px;background:var(--deep)}
+.emo button:active{transform:scale(1.2)}
+
+/* results */
+.ans{display:grid;grid-auto-flow:column;gap:6px;justify-content:start;font-size:min(9vw,40px)}
+.ans .t{width:min(14vw,62px)}
+.res{list-style:none;padding:0;display:grid;gap:14px}
+.res li{display:grid;grid-template-columns:1.5em 1fr auto;column-gap:10px;align-items:center;row-gap:8px}
+.res .k{font-size:22px;font-weight:800;color:var(--mist);font-variant-numeric:tabular-nums}
+.res .n{font-weight:700;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .n small{font-weight:500;font-size:15px;color:var(--mist)}
+.res .sc{text-align:right;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.res .sc small{font-size:15px;font-weight:600;color:var(--near)}
+.res .g{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+.res .g span{display:flex;gap:2px}.res .g .t{width:21px;border-radius:4px}
+.me .n::after{content:" (you)";font-weight:500;color:var(--mist);font-size:15px}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;text-align:center}
+.pod div{display:grid;justify-items:center;gap:6px;min-width:0}
+.pod .n{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .st{width:100%;border-radius:12px 12px 0 0;display:grid;align-content:start;padding-top:10px;font-weight:800;font-size:22px;gap:0}
+.pod .st small{font-size:15px;font-weight:600}
+.p1 .st{height:150px;background:var(--near);color:var(--nearink)}.p2 .st{height:108px;background:var(--paper);color:var(--ink)}.p3 .st{height:78px;background:var(--deep)}
+.stats{display:grid;gap:8px;list-style:none;padding:0}
+.stats li{display:flex;justify-content:space-between;gap:12px;color:var(--mist)}.stats b{color:var(--paper);text-align:right}
+
+/* overlays */
+dialog{border:0;padding:0;color:var(--ink);background:var(--paper);width:100%;max-width:480px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:86dvh}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(12,18,70,.6)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 20px}
+.dh h2{font-size:24px}
+.db{padding:4px 20px 24px;overflow:auto;display:grid;gap:14px}
+.log{height:44dvh;align-content:start;gap:9px;padding-bottom:10px;overflow-wrap:anywhere}
+.log b{font-weight:800}
+.send{display:flex;gap:8px;padding:8px 14px calc(14px + env(safe-area-inset-bottom))}
+.send .field{background:var(--mist);min-width:0}
+.send .btn{width:auto;background:var(--blue);color:#fff}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;width:100%;text-align:left;font-weight:600}
+.opt::after{content:"";width:50px;height:30px;border-radius:15px;flex:none;background:radial-gradient(circle at 15px 50%,#fff 10.5px,#8a93c4 11.5px)}
+.opt[aria-checked=true]::after{background:radial-gradient(circle at 35px 50%,#fff 10.5px,var(--blue) 11.5px)}
+.eg{display:flex;gap:4px;font-size:20px}.eg .t{width:36px}.eg .t:not(.s1):not(.s2):not(.s0){background:var(--mist);box-shadow:none}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 68px);transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:11px 18px;border-radius:10px;z-index:30;max-width:88vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s}
+#toast.on{opacity:1}
+#net{background:var(--near);color:var(--nearink);font-weight:700;text-align:center;padding:7px 12px}
+.fly{position:fixed;font-size:34px;z-index:25;pointer-events:none;animation:fly 1.5s ease-out both}
+@keyframes fly{0%{transform:translateY(0) scale(.5)}20%{transform:translateY(8px) scale(1.25)}100%{transform:translateY(64px);opacity:0}}
+.err{color:#ffd9d3;font-weight:600;min-height:1.4em}
+@media(min-width:900px){
+  .rivals{padding-top:18px;gap:12px}.mini i{width:10px;height:10px}.rv{padding:10px 14px 10px 10px}
+  .key{font-size:21px}dialog{margin:auto;border-radius:18px}.col{padding-top:44px}
+}
+@media(max-height:620px){.mini i{width:5px;height:5px}.rivals{padding-top:6px}.bar{min-height:46px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="net" role="status" hidden>Reconnecting…</div>
+  <main id="home" class="scroll"><div class="col">
+    <h1 aria-label="Wordrush"><span class="logo" aria-hidden="true"><span class="t s2">w</span><span class="t s0">o</span><span class="t s1">r</span><span class="t s2">d</span><span class="t s1">r</span><span class="t s2">u</span><span class="t s2">s</span><span class="t s0">h</span></span></h1>
+    <p style="font-size:20px;max-width:24em">Everyone gets the same hidden word and one minute to find it. Fast, clever guesses score the most.</p>
+    <form id="form" style="display:grid;gap:12px" autocomplete="off">
+      <label for="name" style="font-weight:600">Your name</label>
+      <input class="field" id="name" maxlength="14" placeholder="What friends call you" enterkeyhint="go">
+      <div id="joinrow" style="display:grid;gap:12px;margin-top:8px">
+        <label for="code" style="font-weight:600">Party code</label>
+        <div style="display:flex;gap:10px"><input class="field" id="code" maxlength="4" placeholder="4 letters" style="text-transform:uppercase;min-width:0" autocapitalize="characters" spellcheck="false">
+        <button class="btn" id="join" style="width:auto;flex:none">Join party</button></div>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn alt" type="button" id="create">Start a new party</button>
+    </form>
+    <button class="link" id="how0" style="justify-self:start;align-self:start;padding:0">How to play</button>
+  </div></main>
+  <div id="view" style="display:contents"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="chat" aria-labelledby="ct"><div class="dh"><h2 id="ct">Party chat</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db log" id="log"></div>
+  <form class="send" id="sendf"><input class="field" id="msg" maxlength="160" placeholder="Say something" aria-label="Message" autocomplete="off"><button class="btn">Send</button></form></dialog>
+
+<dialog id="menu" aria-labelledby="mt"><div class="dh"><h2 id="mt">Options</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db"><button class="opt" role="switch" id="osnd">Sound</button><button class="opt" role="switch" id="ocb">High-contrast colours</button>
+  <button class="btn alt" id="how1" style="color:#fff">How to play</button><button class="btn alt" id="endg" style="color:#fff">End game for everyone</button><button class="btn" id="leave" style="background:var(--mist)">Leave party</button></div></dialog>
+
+<dialog id="help" aria-labelledby="ht"><div class="dh"><h2 id="ht">How to play</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db"><p>Find the hidden word in six guesses before the clock runs out. Everyone is hunting for the same word.</p>
+  <div class="eg" aria-hidden="true"><span class="t s2">p</span><span class="t">l</span><span class="t">a</span><span class="t">n</span><span class="t">t</span></div><p>P is in the right spot.</p>
+  <div class="eg" aria-hidden="true"><span class="t">c</span><span class="t s1">r</span><span class="t">o</span><span class="t">w</span><span class="t">d</span></div><p>R is in the word, but somewhere else.</p>
+  <div class="eg" aria-hidden="true"><span class="t">m</span><span class="t">o</span><span class="t">v</span><span class="t s0">i</span><span class="t">e</span></div><p>I is not in the word.</p>
+  <p><b>Scoring.</b> Solving is worth 100 points, plus 50 for each guess you didn't need and up to 300 for time left. If you don't solve it, you get 10 for each letter in the right spot in your best guess.</p>
+  <p><b>Hard mode.</b> Every hint you find must be used in your next guess.</p></div></dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const view = $('view'), home = $('home');
+const HUES = ['#ff9ecb', '#ffb37a', '#9fe8ff', '#cdb4ff', '#f4f08a', '#9ff2d0', '#ffa3a3', '#b8d0ff', '#e7c7a1', '#f0b3ff', '#c9f29b', '#d5dae8'];
+const EMO = ['😂', '🔥', '😭', '👏', '🤯', '🐢'];
+const ICON = {
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2.3 5.2 2.3 7 0M9 9.5v.1M15 9.5v.1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+};
+const store = { get(k) { try { return localStorage.getItem('wr_' + k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem('wr_' + k) : localStorage.setItem('wr_' + k, v); } catch {} } };
+
+// ---- tiny DOM helper: text is always set as text, never as markup ----
+function h(tag, props, ...kids) {
+  const [name, ...cls] = tag.split('.'), e = document.createElement(name || 'div');
+  if (cls.length) e.className = cls.join(' ');
+  for (const k in props || {}) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e[k] = v; else if (k === 'style') e.style.cssText = v; else if (k === 'class') e.className += ' ' + v; else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(3)) if (c != null && c !== false) e.append(c);
+  return e;
+}
+const icon = (n, label, fn, cls) => { const b = h('button.icon', { 'aria-label': label, onclick: fn, class: cls || '' }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`; return b; };
+const avatar = p => h('span.av', { style: `background:${HUES[p.hue % HUES.length]}`, 'aria-hidden': 'true' }, Array.from(p.name)[0]);
+let toastT; function toast(s, ms = 1700) { if (!s) return; $('toast').textContent = s; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), ms); }
+
+// ---- options ----
+let sound = store.get('snd') !== '0';
+document.documentElement.classList.toggle('cb', store.get('cb') === '1');
+function opts() { $('osnd').setAttribute('aria-checked', sound); $('ocb').setAttribute('aria-checked', document.documentElement.classList.contains('cb')); $('endg').hidden = !(S && S.host === S.you && !['lobby', 'final'].includes(S.phase)); $('leave').hidden = !S; $('endg').textContent = 'End game for everyone'; }
+let ac; function beep(f, d = .07, at = 0, type = 'triangle', v = .1) {
+  if (!sound) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); } catch {}
+}
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+
+// ---- connection: reconnects by itself and slips back into the same seat ----
+let ws, S = null, endAt = 0, seat = null, want = null, tries = 0, retryT;
+try { seat = JSON.parse(store.get('seat') || 'null'); } catch {}
+const tx = o => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; };
+function connect() {
+  clearTimeout(retryT);
+  if (ws && ws.readyState < 2) return;
+  const s = ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  s.onopen = () => { if (s !== ws) return; tries = 0; $('net').hidden = true; pending = false; if (want) tx(want); else if (seat) tx({ t: 'join', code: seat.code, token: seat.token, rejoin: true }); };
+  s.onmessage = e => { if (s === ws) got(JSON.parse(e.data)); };
+  s.onclose = () => { if (s !== ws || (!seat && !want)) return; tries++; $('net').hidden = !(S || tries > 1); if (want && !S) $('err').textContent = 'Waking the server up. This can take a minute.'; retryT = setTimeout(connect, Math.min(4000, 400 * tries)); };
+}
+setInterval(() => tx({ t: 'ping' }), 20000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (seat || want)) { if (!ws || ws.readyState > 1) connect(); else tx({ t: 'ping' }); } });
+addEventListener('online', () => { if (seat || want) connect(); });
+
+function ask(o) { want = o; $('err').textContent = ''; $('join').disabled = $('create').disabled = true; if (!tx(o)) connect(); }
+function quit(msg) {
+  seat = null; want = null; S = null; store.set('seat', null); shown = null; view.replaceChildren(); home.hidden = false; $('net').hidden = true;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('join').disabled = $('create').disabled = false; $('err').textContent = msg || ''; history.replaceState(null, '', '/');
+}
+function got(m) {
+  if (m.t === 'joined') { want = null; seat = { code: m.code, token: m.token }; store.set('seat', JSON.stringify(seat)); history.replaceState(null, '', '/?p=' + m.code); $('join').disabled = $('create').disabled = false; }
+  else if (m.t === 'state') { const prev = S; S = m; endAt = performance.now() + m.msLeft; onState(prev); }
+  else if (m.t === 'error') { const c = $('code').value; quit(m.why); $('code').value = c; }
+  else if (m.t === 'gone') quit(m.why);
+  else if (m.t === 'bad') { pending = false; if (m.why) { toast(m.why); shake(); } }
+  else if (m.t === 'react') fly(m);
+}
+
+// ---- screens ----
+const me = () => S.players.find(p => p.id === S.you), host = () => S.host === S.you;
+const place = () => [...S.players].sort((a, b) => b.score - a.score || a.id - b.id);
+const rankOf = p => 1 + S.players.filter(q => q.score > p.score).length;
+let shown = null, typed = '', pending = false, drawn = 0, els = {}, lastChat = 0, keyTimer;
+
+function onState(prev) {
+  home.hidden = true;
+  const sameRound = prev && prev.round === S.round && prev.code === S.code;
+  if (!sameRound || prev.phase !== S.phase && S.phase === 'countdown') { typed = ''; drawn = sameRound ? drawn : 0; }
+  if (prev && prev.my.words.length !== S.my.words.length || S.phase !== 'playing') pending = false;
+  const scr = S.phase === 'countdown' || S.phase === 'playing' ? 'game' + S.round : S.phase + S.round;
+  // keep focus across the redraw for keyboard users
+  const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  if (S.phase === 'lobby') lobby();
+  else if (scr.startsWith('game')) { if (shown !== scr) buildGame(); updateGame(prev && sameRound ? prev : null); }
+  else if (S.phase === 'reveal') { if (shown !== scr) { shown = scr; const mine = S.my.solved; reveal(); view.querySelector('.scroll').scrollTop = 0; mine || beep(240, .2, 0, 'sine'); } else keepScroll(reveal); }
+  else { if (shown !== scr) { [523, 659, 784, 1047].forEach((x, i) => beep(x, .2, i * .12)); shown = scr; final(); } else keepScroll(final); }
+  if (S.phase === 'lobby') shown = scr;
+  if (f) { const e = view.querySelector(`[data-k="${CSS.escape(f)}"]`); if (e) e.focus({ preventScroll: true }); }
+  if (prev && S.phase === 'lobby' && S.players.length > prev.players.length) beep(620, .1);
+  drawChat(); opts();
+}
+function keepScroll(fn) { const s = view.querySelector('.scroll'), y = s ? s.scrollTop : 0; fn(); const n = view.querySelector('.scroll'); if (n) n.scrollTop = y; }
+const tools = extra => [extra, icon('chat', 'Open chat', openChat, unread() ? 'dot' : ''), icon('menu', 'Options', () => { opts(); $('menu').showModal(); })];
+const emojis = () => h('div.emo', { role: 'group', 'aria-label': 'Send a reaction' }, EMO.map(e => h('button', { 'data-k': 'e' + e, 'aria-label': 'React ' + e, onclick: () => tx({ t: 'react', e }) }, e)));
+
+async function invite() {
+  const url = location.origin + '/?p=' + S.code, text = `Join my Wordrush party. Code ${S.code}`;
+  if (navigator.share) { try { await navigator.share({ title: 'Wordrush', text, url }); } catch {} return; }
+  copy(url, 'Invite link copied');
+}
+async function copy(s, ok) {
+  try { await navigator.clipboard.writeText(s); toast(ok); }
+  catch { const t = h('textarea', { style: 'position:fixed;opacity:0' }); t.value = s; document.body.append(t); t.select(); let done = false; try { done = document.execCommand('copy'); } catch {} t.remove(); toast(done ? ok : 'Copy did not work. The code is ' + S.code); }
+}
+
+function lobby() {
+  keepScroll(() => {
+    const seg = (k, label, list) => h('div', null, h('b', { id: 'l' + k }, label), h('div.seg', { role: 'group', 'aria-labelledby': 'l' + k }, list.map(([v, t]) => h('button', { 'data-k': k + v, 'aria-pressed': String(S.settings[k] === v), disabled: !host() && S.settings[k] !== v, onclick: () => host() && tx({ t: 'settings', settings: { [k]: v } }) }, t))));
+    const hostName = (S.players.find(p => p.id === S.host) || {}).name || 'the host';
+    view.replaceChildren(
+      h('div.bar', null, h('span.rd', null, 'Waiting to start'), tools()),
+      h('main.scroll', null, h('div.col', null,
+        h('div', { style: 'display:grid;gap:14px' }, h('h1', { style: 'font-size:22px;font-weight:700;letter-spacing:0' }, 'Party code'),
+          h('div.code', { 'aria-label': S.code.split('').join(' '), role: 'img' }, [...S.code].map(c => h('span.t.typed', null, c))),
+          h('button.btn', { 'data-k': 'inv', onclick: invite, class: host() && S.players.length > 1 ? 'alt' : '' }, 'Invite friends')),
+        h('section', { style: 'display:grid;gap:8px' }, h('h2', { style: 'font-size:22px' }, `Players (${S.players.length} of 12)`),
+          h('ul.people', null, S.players.map(p => h('li', { class: p.on ? '' : 'off' }, avatar(p), h('span.n', null, p.name + (p.id === S.you ? ' (you)' : '')), p.id === S.host ? h('span.r', null, 'Host') : !p.on ? h('span.r', null, 'Away') : null,
+            host() && p.id !== S.you ? (() => { const b = icon('x', 'Remove ' + p.name, () => tx({ t: 'kick', id: p.id })); if (p.on) b.style.marginLeft = 'auto'; return b; })() : null)))),
+        h('section.set', null, h('h2', { style: 'font-size:22px' }, 'Game settings'),
+          seg('rounds', 'Rounds', [[3, '3'], [5, '5'], [10, '10'], [15, '15'], [20, '20']]),
+          seg('seconds', 'Seconds per round', [[30, '30'], [60, '60'], [90, '90'], [120, '120'], [180, '180']]),
+          seg('length', 'Letters in the word', [[4, '4'], [5, '5'], [6, '6'], ['mix', 'Mixed']]),
+          seg('hard', 'Hard mode', [[false, 'Off'], [true, 'On']])))),
+      h('div', { style: 'padding:10px 18px 16px;width:100%;max-width:460px;margin:0 auto;flex:none' }, host()
+        ? h('button.btn', { 'data-k': 'go', onclick: () => tx({ t: 'start' }) }, S.players.length > 1 ? 'Start game' : 'Play solo')
+        : h('p', { style: 'text-align:center;font-weight:600' }, `${hostName} will start the game`)));
+  });
+}
+
+function buildGame() {
+  shown = 'game' + S.round; drawn = 0; els = { tiles: [], keys: {} };
+  const board = h('div.board', { style: `--n:${S.len}`, role: 'img', 'aria-label': 'Your guesses' });
+  for (let r = 0; r < 6; r++) { const row = h('div.row'); els.tiles.push(Array.from({ length: S.len }, () => { const t = h('span.t'); row.append(t); return t; })); board.append(row); }
+  els.board = board; els.live = h('p', { 'aria-live': 'polite', style: 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)' });
+  const kb = h('div.kb', { 'aria-label': 'Keyboard' });
+  ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'].forEach(line => kb.append(h('div', null, [...line].map(c => {
+    const b = c === '+' ? h('button.key.w', { 'aria-label': 'Enter' }, 'Enter') : c === '-' ? h('button.key.w', { 'aria-label': 'Delete' }, 'Delete') : h('button.key', null, c);
+    b.onpointerdown = e => { e.preventDefault(); press(c); }; b.onclick = e => { if (e.detail === 0) press(c); }; b.tabIndex = -1; els.keys[c] = b; return b; }))));
+  els.kb = kb; els.done = h('div.donebox', { hidden: true }); els.rivals = h('div.rivals'); els.big = h('div.big', { hidden: true });
+  els.clock = h('span.clock', { role: 'timer' }); els.fuse = h('i'); els.tools = h('span', { style: 'display:flex' });
+  view.replaceChildren(h('main.play', null, h('div.bar', null, h('span.rd', null, `Round ${S.round} of ${S.settings.rounds}`), els.clock, els.tools), h('div.fuse', null, els.fuse), els.rivals, h('div.boardbox', null, board, els.big), els.live, els.done, kb));
+}
+function updateGame(prev) {
+  const my = S.my, mine = me();
+  els.tools.replaceChildren(...tools(my.done || !my.active ? null : icon('smile', 'React', () => { const o = els.tray; if (o) { o.remove(); els.tray = null; } else { els.tray = emojis(); els.tray.style.cssText = 'padding:8px 0 0;flex:none'; els.rivals.before(els.tray); } })).filter(Boolean));
+  // committed rows: animate only the one just played
+  const fresh = prev && my.words.length === drawn + 1;
+  for (let r = drawn; r < my.words.length; r++) [...my.words[r]].forEach((c, i) => {
+    const t = els.tiles[r][i]; t.textContent = c; t.className = 't s' + my.marks[r][i]; t.style.animationDelay = '';
+    if (fresh) { t.classList.add('flip'); t.style.animationDelay = i * 130 + 'ms'; beep([300, 480, 660][my.marks[r][i]], .07, i * .13 + .2); }
+  });
+  const flipMs = fresh ? S.len * 130 + 260 : 0;
+  if (my.words.length > drawn) {
+    typed = ''; const r = my.words.length - 1, NAMES = ['not in the word', 'elsewhere', 'correct'];
+    els.live.textContent = [...my.words[r]].map((c, i) => c + ' ' + NAMES[my.marks[r][i]]).join(', ');
+    if (fresh && my.solved) { buzz([40, 40, 90]); setTimeout(() => { els.tiles[r].forEach((t, i) => { t.style.animationDelay = i * 70 + 'ms'; t.className = 't s2 win'; }); [523, 659, 784].forEach((x, i) => beep(x, .16, i * .09)); }, flipMs + 60); }
+  }
+  drawn = my.words.length; paintTyped();
+  clearTimeout(keyTimer); keyTimer = setTimeout(paintKeys, flipMs);
+  // everyone else
+  els.rivals.replaceChildren(...S.players.filter(p => p.id !== S.you).sort((a, b) => b.score - a.score || a.id - b.id).map(p => h('div.rv', { 'data-p': p.id, class: p.on ? '' : 'off', 'aria-label': `${p.name}, ${p.score} points, ${p.marks.length} guesses${p.solved ? ', solved' : ''}` }, mini(p), h('div', null, h('div.n', null, p.name), h('div.p', null, p.solved ? 'Solved in ' + p.marks.length : p.done ? 'Out of guesses' : !p.on ? 'Away' : !p.active && S.phase === 'playing' ? 'Joins next' : p.score + ' pts')))));
+  if (prev) for (const p of S.players) { const q = prev.players.find(x => x.id === p.id); if (p.id !== S.you && p.solved && q && !q.solved) { beep(880, .09); if (!my.done) toast(p.name + ' solved it'); } }
+  // finished or watching: the keyboard gives way to a status panel
+  const over = S.phase === 'playing' && (my.done || !my.active);
+  const show = () => {
+    if (!S || shown !== 'game' + S.round) return;
+    els.kb.hidden = over; els.done.hidden = !over; if (over && els.tray) { els.tray.remove(); els.tray = null; }
+    if (over) { const left = S.players.filter(p => p.active && !p.done && p.on).length;
+      els.done.replaceChildren(h('h2', null, !my.active ? 'You join next round' : my.solved ? `Solved in ${my.words.length === 1 ? '1 guess' : my.words.length + ' guesses'}` : `It was ${S.answer.toUpperCase()}`),
+        h('p', { style: 'color:var(--mist)' }, left ? `${left} still guessing` : 'Round ending'), emojis()); }
+  };
+  clearTimeout(els.t); if (over && fresh) els.t = setTimeout(show, flipMs + 600); else show();
+  tick();
+}
+const mini = p => h('div.mini', { style: `grid-template-columns:repeat(${S.len},auto)`, 'aria-hidden': 'true' }, Array.from({ length: 6 * S.len }, (_, i) => { const m = p.marks[Math.floor(i / S.len)]; return h('i', { class: m ? 's' + m[i % S.len] : '' }); }));
+function paintTyped(pop) {
+  const row = els.tiles[S.my.words.length]; if (!row || S.my.done) return;
+  row.forEach((t, i) => { t.textContent = typed[i] || ''; t.className = 't' + (typed[i] ? ' typed' : '') + (pop && i === typed.length - 1 ? ' pop' : ''); });
+}
+function paintKeys() {
+  if (!S || !els.keys) return; const best = {};
+  S.my.words.forEach((w, r) => [...w].forEach((c, i) => { best[c] = Math.max(best[c] ?? -1, S.my.marks[r][i]); }));
+  for (const c in els.keys) if (c >= 'a') els.keys[c].className = 'key' + (best[c] != null ? ' s' + best[c] : '');
+}
+function shake() { const r = els.board && els.board.children[S.my.words.length]; if (!r) return; r.classList.remove('shake'); void r.firstChild.offsetWidth; r.classList.add('shake'); setTimeout(() => r.classList.remove('shake'), 400); beep(150, .12, 0, 'square', .05); buzz(60); }
+function press(c) {
+  if (!S || S.phase !== 'playing' || !S.my.active || S.my.done || pending) return;
+  if (c === '-') { typed = typed.slice(0, -1); paintTyped(); }
+  else if (c === '+') { if (typed.length < S.len) { toast('Not enough letters'); return shake(); } pending = tx({ t: 'guess', word: typed }); if (!pending) toast('Reconnecting. Your word is still here.'); }
+  else if (typed.length < S.len) { typed += c; paintTyped(true); beep(420, .03, 0, 'sine', .05); }
+}
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (!S || S.phase !== 'playing') return;
+  if (e.key === 'Enter') { if (e.target.tagName === 'BUTTON' && e.target.tabIndex >= 0) return; e.preventDefault(); press('+'); } else if (e.key === 'Backspace') press('-'); else if (/^[a-z]$/i.test(e.key)) press(e.key.toLowerCase());
+});
+
+const secs = ms => (ms / 1000).toFixed(1) + 's';
+function reveal() {
+  const last = S.round >= S.settings.rounds;
+  view.replaceChildren(
+    h('div.bar', null, h('span.rd', null, `Round ${S.round} of ${S.settings.rounds}`), tools()),
+    h('main.scroll', null, h('div.col', null,
+      h('div', { style: 'display:grid;gap:12px' }, h('h1', { style: 'font-size:30px' }, S.my.solved ? 'You got it' : S.my.active ? 'The word was' : 'This round\'s word'), h('div.ans', { role: 'img', 'aria-label': S.answer }, [...S.answer].map(c => h('span.t.s2', null, c)))),
+      h('ol.res', null, place().map(p => { const up = p.prevRank && S.round > 1 ? p.prevRank - rankOf(p) : 0;
+        return h('li', { 'data-p': p.id, class: (p.id === S.you ? 'me ' : '') + (p.on ? '' : 'off') }, h('span.k', null, rankOf(p)),
+          h('div', { style: 'min-width:0' }, h('div.n', null, p.name), h('small', { style: 'color:var(--mist);font-size:15px' }, (!p.active ? 'Sat this one out' : p.solved ? `${p.marks.length} ${p.marks.length === 1 ? 'guess' : 'guesses'} in ${secs(p.ms)}` : 'Not solved') + (up > 0 ? `, up ${up}` : ''))),
+          h('div.sc', null, String(p.score), h('br'), h('small', null, '+' + p.gain)),
+          p.words && p.words.length ? h('div.g', null, p.words.map((w, r) => h('span', { role: 'img', 'aria-label': w }, [...w].map((c, i) => h('b.t.s' + p.marks[r][i], null, c))))) : null); })))),
+    h('div.donebox', null, emojis(), host() ? h('button.btn', { 'data-k': 'next', onclick: () => tx({ t: 'next' }) }, h('span', { id: 'nx' })) : h('p', { id: 'nx', style: 'font-weight:600' })));
+  els.last = last; tick();
+}
+function final() {
+  const ps = place(), top = [ps[1], ps[0], ps[2]], solves = [];
+  for (const p of S.players) for (const r of p.history) if (r.solved) solves.push({ p, ...r });
+  const best = (f) => solves.length ? solves.reduce((a, b) => f(b) < f(a) ? b : a) : null;
+  const quick = best(x => x.ms), few = best(x => x.n * 1e6 + x.ms);
+  const count = p => p.history.filter(r => r.solved).length, most = Math.max(0, ...S.players.map(count));
+  const winners = ps.filter(p => p.score === ps[0].score);
+  view.replaceChildren(
+    h('div.bar', null, h('span.rd', null, 'Game over'), tools()),
+    h('main.scroll', null, h('div.col', null,
+      h('h1', { style: 'font-size:38px' }, ps.length === 1 ? `${ps[0].score} points` : winners.length > 1 ? 'It\'s a tie' : winners[0].id === S.you ? 'You win' : `${winners[0].name} wins`),
+      ps.length > 1 ? h('div.pod', null, top.map((p, i) => p ? h('div', { 'data-p': p.id, class: ['p2', 'p1', 'p3'][i] }, avatar(p), h('span.n', null, p.name), h('div.st', null, String(p.score), h('small', null, `${count(p)} of ${S.settings.rounds} solved`))) : h('div'))) : null,
+      ps.length > 3 ? h('ol.res', null, ps.slice(3).map(p => h('li', { 'data-p': p.id, class: p.id === S.you ? 'me' : '' }, h('span.k', null, rankOf(p)), h('div.n', null, p.name), h('div.sc', null, String(p.score))))) : null,
+      h('ul.stats', null,
+        quick && h('li', null, 'Fastest solve', h('b', null, `${quick.p.name}, ${secs(quick.ms)}`)),
+        few && h('li', null, 'Fewest guesses', h('b', null, `${few.p.name}, ${few.n}`)),
+        most > 0 && h('li', null, 'Most words solved', h('b', null, `${S.players.filter(p => count(p) === most).map(p => p.name).join(', ')}, ${most}`))),
+      h('button.btn.alt', { 'data-k': 'share', onclick: () => copy(`Wordrush, ${S.settings.rounds} rounds\n` + ps.map(p => `${rankOf(p)}. ${p.name} ${p.score}\n${p.history.map(r => r.solved ? (r.n <= 3 ? '🟩' : '🟨') : '⬛').join('')}`).join('\n') + '\n' + location.origin, 'Results copied') }, 'Copy results'))),
+    h('div.donebox', null, emojis(), host() ? h('button.btn', { 'data-k': 'again', onclick: () => tx({ t: 'again' }) }, 'Play again') : h('p', { style: 'font-weight:600' }, 'Waiting for the host to start a rematch')));
+}
+
+let lastSec = null;
+function tick() {
+  if (!S) return; const left = Math.max(0, endAt - performance.now()), s = Math.ceil(left / 1000);
+  if (S.phase === 'reveal') { const n = $('nx'); if (n) n.textContent = els.last ? `Final results in ${s}` : host() ? `Next round (${s})` : `Next round in ${s}`; }
+  if (!els.clock || !(S.phase === 'playing' || S.phase === 'countdown')) return;
+  const cd = S.phase === 'countdown', key = S.phase + s;
+  els.big.hidden = !cd;
+  if (key !== lastSec) {
+    lastSec = key; els.clock.textContent = cd ? S.settings.seconds : s;
+    if (cd) { els.big.replaceChildren(h('strong', null, String(Math.min(3, s))), h('span', null, `${S.len} letters`)); if (s <= 3) beep(440, .1); }
+    else if (s <= 5 && s > 0 && !S.my.done) beep(700, .05);
+    els.board.parentElement.parentElement.classList.toggle('hot', !cd && s <= 10);
+  }
+  els.fuse.style.transform = `scaleX(${cd ? 1 : left / S.totalMs})`;
+}
+setInterval(tick, 100);
+
+function fly(m) {
+  const mine = S && m.from === S.you, a = document.querySelector(`#view [data-p="${Number(m.from)}"]`);
+  const r = a ? a.getBoundingClientRect() : null, p = S && S.players.find(x => x.id === m.from);
+  const e = h('span.fly', { 'aria-hidden': 'true', style: r ? `left:${Math.min(innerWidth - 44, Math.max(4, r.left + r.width / 2 - 17))}px;top:${r.top + 4}px` : `left:calc(50% - 17px + ${Math.round(Math.random() * 90 - 45)}px);top:38%` }, m.e);
+  document.body.append(e); setTimeout(() => e.remove(), 1500); if (!r && !mine && p) toast(`${p.name} ${m.e}`, 1000);
+}
+
+// ---- chat ----
+const unread = () => S && S.chat.some(m => m.id > lastChat && m.from !== S.you) && !$('chat').open;
+function openChat() { $('chat').showModal(); drawChat(); }
+function drawChat() {
+  if (!$('chat').open || !S) return; const L = $('log'), low = L.scrollHeight - L.scrollTop - L.clientHeight < 60, n = S.chat.length ? S.chat[S.chat.length - 1].id : 0;
+  if (Number(L.dataset.n) !== n || !L.childNodes.length) { L.dataset.n = n; L.replaceChildren(...(S.chat.length ? S.chat.map(m => h('p', null, h('b', null, m.name + ' '), m.text)) : [h('p', { style: 'color:#4b558f' }, 'No messages yet. Say hi.')])); if (low || lastChat < n) L.scrollTop = L.scrollHeight; }
+  lastChat = Math.max(lastChat, n);
+  const lock = S.phase === 'playing' && S.my.active && !S.my.done; $('msg').disabled = lock; $('msg').placeholder = lock ? 'Chat opens when you finish' : S.phase === 'playing' ? 'Only finished players see this' : 'Say something';
+  document.querySelectorAll('#view .dot').forEach(x => x.classList.remove('dot'));
+}
+$('sendf').onsubmit = e => { e.preventDefault(); const text = $('msg').value.trim(); if (text && tx({ t: 'chat', text })) $('msg').value = ''; };
+
+// ---- home, menus ----
+$('name').value = store.get('name') || '';
+const preset = (new URLSearchParams(location.search).get('p') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+$('code').value = preset;
+const nameOk = () => { const n = $('name').value.trim(); if (!n) { $('err').textContent = 'Add your name first.'; $('name').focus(); return null; } store.set('name', n); return n; };
+$('form').onsubmit = e => { e.preventDefault(); const name = nameOk(); if (!name) return; const code = $('code').value.trim().toUpperCase(); if (code.length !== 4) { $('err').textContent = 'Enter the 4-letter party code.'; return $('code').focus(); } ask({ t: 'join', code, name }); };
+$('create').onclick = () => { const name = nameOk(); if (name) ask({ t: 'create', name }); };
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
+$('how0').onclick = () => $('help').showModal();
+$('how1').onclick = () => { $('menu').close(); $('help').showModal(); };
+$('osnd').onclick = () => { sound = !sound; store.set('snd', sound ? '1' : '0'); opts(); beep(620); };
+$('ocb').onclick = () => { const on = document.documentElement.classList.toggle('cb'); store.set('cb', on ? '1' : '0'); opts(); };
+$('leave').onclick = () => { tx({ t: 'leave' }); quit(); };
+$('endg').onclick = e => { if (e.target.textContent.startsWith('Tap')) { tx({ t: 'end' }); $('menu').close(); } else e.target.textContent = 'Tap again to end the game'; };
+
+if (seat && preset && preset !== seat.code) { seat = null; store.set('seat', null); }
+if (seat) connect(); else if (!preset) $('name').value || $('name').focus({ preventScroll: true });
+</script>
+</body>
+</html>
