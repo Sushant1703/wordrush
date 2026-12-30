@@ -2,11 +2,9 @@
 
 Real-time word party game: everyone races to the same hidden word, 60 seconds a round. Players join with a 4-letter code or a link, with no sign-up.
 
-## Run it locally
+## Play it at
 
-    npm install
-    npm start        # http://localhost:3000
-    npm test         # simulated multi-player game with short timers
+https://wordrush-b452.onrender.com/
 
 ## Good to know
 
